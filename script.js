@@ -661,205 +661,205 @@
 
         ctx.fillStyle = grad;
         ctx.beginPath();
-            ctx.arc(hearthX, hearthY, glowR, 0, Math.PI * 2);
+        ctx.arc(hearthX, hearthY, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glowing molten coal bed
+        ctx.fillStyle = "#ff9f1c";
+        ctx.fillRect(hearthX - 34, 460, 68, 5);
+        ctx.fillStyle = "#ffe082";
+        ctx.fillRect(hearthX - 22, 461, 44, 3);
+
+        // Rising embers
+        ctx.fillStyle = "#ffd166";
+        for (let i = 0; i < embers.length; i++) {
+            const m = embers[i];
+            ctx.globalAlpha = 0.4 + 0.5 * ((m.y - 386) / 70);
+            ctx.fillRect(m.x, m.y, m.size, m.size);
+        }
+        ctx.globalAlpha = 1;
+
+        // Glowing kiln glaze medallions & ceramic nodes
+        for (let i = 0; i < environment.glazeNodes.length; i++) {
+            const node = environment.glazeNodes[i];
+            const shimmer = 0.35 + 0.35 * Math.sin(t * 2.4 + i * 1.1);
+
+            ctx.strokeStyle = node.color;
+            ctx.globalAlpha = shimmer;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(node.x, node.y, node.radius + 3, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = node.color;
+            ctx.globalAlpha = 0.45 + shimmer * 0.4;
+            ctx.beginPath();
+            ctx.arc(node.x, node.y, node.radius * 0.55, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    function renderWaterSystem() {
+        const t = gameState.elapsedTime;
+        const flowOffset = (t * 42 * gameState.custom.waterFlowRate) % 28;
+
+        // 1. Upper Cisterns water fill + gentle wave surface
+        for (let i = 0; i < environment.cisterns.length; i++) {
+            const c = environment.cisterns[i];
+            const innerX = c.x + 10;
+            const innerW = c.width - 20;
+            const bottomY = c.y + c.height - 8;
+            const waterH = Math.round((c.height - 16) * c.waterLevel);
+            const topY = bottomY - waterH;
+
+            ctx.fillStyle = "rgba(38, 178, 184, 0.72)";
+            ctx.beginPath();
+            ctx.moveTo(innerX, bottomY);
+            ctx.lineTo(innerX, topY);
+            const segs = 6;
+            for (let s = 0; s <= segs; s++) {
+                const wx = innerX + (innerW * s) / segs;
+                const wy = topY + Math.sin(t * 3 + s * 1.2 + i) * 1.8;
+                ctx.lineTo(wx, wy);
+            }
+            ctx.lineTo(innerX + innerW, bottomY);
+            ctx.closePath();
             ctx.fill();
 
-            // Glowing molten coal bed
-            ctx.fillStyle = "#ff9f1c";
-            ctx.fillRect(hearthX - 34, 460, 68, 5);
-            ctx.fillStyle = "#ffe082";
-            ctx.fillRect(hearthX - 22, 461, 44, 3);
-
-            // Rising embers
-            ctx.fillStyle = "#ffd166";
-            for (let i = 0; i < embers.length; i++) {
-                const m = embers[i];
-                ctx.globalAlpha = 0.4 + 0.5 * ((m.y - 386) / 70);
-                ctx.fillRect(m.x, m.y, m.size, m.size);
+            // Surface specular highlight
+            ctx.strokeStyle = "#9ef0f0";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            for (let s = 0; s <= segs; s++) {
+                const wx = innerX + (innerW * s) / segs;
+                const wy = topY + Math.sin(t * 3 + s * 1.2 + i) * 1.8;
+                if (s === 0) ctx.moveTo(wx, wy);
+                else ctx.lineTo(wx, wy);
             }
-                ctx.globalAlpha = 1;
+            ctx.stroke();
+        }
 
-                // Glowing kiln glaze medallions & ceramic nodes
-                for (let i = 0; i < environment.glazeNodes.length; i++) {
-                    const node = environment.glazeNodes[i];
-                    const shimmer = 0.35 + 0.35 * Math.sin(t * 2.4 + i * 1.1);
+        // 2. Vertical cascading water streams
+        for (let i = 0; i < environment.waterFalls.length; i++) {
+            const wf = environment.waterFalls[i];
+            ctx.fillStyle = "rgba(72, 202, 228, 0.65)";
+            ctx.fillRect(wf.x - wf.width * 0.5, wf.yStart, wf.width, wf.yEnd - wf.yStart);
 
-                    ctx.strokeStyle = node.color;
-                    ctx.globalAlpha = shimmer;
-                    ctx.lineWidth = 2.5;
-                    ctx.beginPath();
-                    ctx.arc(node.x, node.y, node.radius + 3, 0, Math.PI * 2);
-                    ctx.stroke();
-
-                    ctx.fillStyle = node.color;
-                    ctx.globalAlpha = 0.45 + shimmer * 0.4;
-                    ctx.beginPath();
-                    ctx.arc(node.x, node.y, node.radius * 0.55, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-                ctx.globalAlpha = 1;
+            // Animated falling foam streaks
+            ctx.fillStyle = "rgba(202, 240, 248, 0.75)";
+            const dropSpan = 26;
+            const dropShift = (t * 95) % dropSpan;
+            for (let dy = wf.yStart + dropShift; dy < wf.yEnd - 8; dy += dropSpan) {
+                ctx.fillRect(wf.x - 1, dy, 2, 8);
             }
+        }
 
-                function renderWaterSystem() {
-                    const t = gameState.elapsedTime;
-                    const flowOffset = (t * 42 * gameState.custom.waterFlowRate) % 28;
+        // 3. Horizontal water channels (mid aqueduct troughs + floor channel)
+        for (let i = 0; i < environment.waterChannels.length; i++) {
+            const ch = environment.waterChannels[i];
+            ctx.fillStyle = "rgba(32, 164, 178, 0.78)";
+            ctx.fillRect(ch.x, ch.y, ch.width, ch.height);
 
-                    // 1. Upper Cisterns water fill + gentle wave surface
-                    for (let i = 0; i < environment.cisterns.length; i++) {
-                        const c = environment.cisterns[i];
-                        const innerX = c.x + 10;
-                        const innerW = c.width - 20;
-                        const bottomY = c.y + c.height - 8;
-                        const waterH = Math.round((c.height - 16) * c.waterLevel);
-                        const topY = bottomY - waterH;
+            // Top shimmer line
+            ctx.fillStyle = "rgba(158, 240, 240, 0.65)";
+            ctx.fillRect(ch.x, ch.y, ch.width, 2);
 
-                        ctx.fillStyle = "rgba(38, 178, 184, 0.72)";
-                        ctx.beginPath();
-                        ctx.moveTo(innerX, bottomY);
-                        ctx.lineTo(innerX, topY);
-                        const segs = 6;
-                        for (let s = 0; s <= segs; s++) {
-                            const wx = innerX + (innerW * s) / segs;
-                            const wy = topY + Math.sin(t * 3 + s * 1.2 + i) * 1.8;
-                            ctx.lineTo(wx, wy);
-                        }
-                        ctx.lineTo(innerX + innerW, bottomY);
-                        ctx.closePath();
-                        ctx.fill();
+            // Scrolling directional flow dashes
+            ctx.fillStyle = "rgba(224, 251, 252, 0.55)";
+            const dirShift = ch.dir > 0 ? flowOffset : 28 - flowOffset;
+            for (let sx = ch.x + dirShift; sx < ch.x + ch.width - 12; sx += 28) {
+                ctx.fillRect(sx, ch.y + ch.height * 0.45, 10, 2);
+            }
+        }
+    }
 
-                        // Surface specular highlight
-                        ctx.strokeStyle = "#9ef0f0";
-                        ctx.lineWidth = 1.5;
-                        ctx.beginPath();
-                        for (let s = 0; s <= segs; s++) {
-                            const wx = innerX + (innerW * s) / segs;
-                            const wy = topY + Math.sin(t * 3 + s * 1.2 + i) * 1.8;
-                            if (s === 0) ctx.moveTo(wx, wy);
-                            else ctx.lineTo(wx, wy);
-                        }
-                        ctx.stroke();
-                    }
+    function renderEntities() {
+        for (let i = 0; i < gameState.entities.length; i++) {
+            const entity = gameState.entities[i];
+            if (entity && typeof entity.render === "function") {
+                entity.render(ctx, gameState);
+            }
+        }
+    }
 
-                    // 2. Vertical cascading water streams
-                    for (let i = 0; i < environment.waterFalls.length; i++) {
-                        const wf = environment.waterFalls[i];
-                        ctx.fillStyle = "rgba(72, 202, 228, 0.65)";
-                        ctx.fillRect(wf.x - wf.width * 0.5, wf.yStart, wf.width, wf.yEnd - wf.yStart);
+    function renderHUD() {
+        if (!gameState.hud.showDebug) return;
 
-                        // Animated falling foam streaks
-                        ctx.fillStyle = "rgba(202, 240, 248, 0.75)";
-                        const dropSpan = 26;
-                        const dropShift = (t * 95) % dropSpan;
-                        for (let dy = wf.yStart + dropShift; dy < wf.yEnd - 8; dy += dropSpan) {
-                            ctx.fillRect(wf.x - 1, dy, 2, 8);
-                        }
-                    }
+        ctx.fillStyle = "rgba(20, 13, 10, 0.82)";
+        ctx.fillRect(14, 10, 444, 28);
+        ctx.strokeStyle = "#8f6239";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(14, 10, 444, 28);
 
-                    // 3. Horizontal water channels (mid aqueduct troughs + floor channel)
-                    for (let i = 0; i < environment.waterChannels.length; i++) {
-                        const ch = environment.waterChannels[i];
-                        ctx.fillStyle = "rgba(32, 164, 178, 0.78)";
-                        ctx.fillRect(ch.x, ch.y, ch.width, ch.height);
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = CONFIG.TEXT_COLOR;
+        ctx.font = "12px ui-monospace, SFMono-Regular, Consolas, monospace";
+        ctx.fillText(
+            `${gameState.hud.chamberName} | ${gameState.hud.status} | FPS: ${gameState.fps} | SCALE: ${viewport.scale.toFixed(2)}x | [P] PAUSE`,
+            24,
+            24
+        );
+    }
 
-                        // Top shimmer line
-                        ctx.fillStyle = "rgba(158, 240, 240, 0.65)";
-                        ctx.fillRect(ch.x, ch.y, ch.width, 2);
+    function render() {
+        renderBackground();
+        renderKilnGlowAndEmbers();
+        renderWaterSystem();
+        renderEntities();
+        renderHUD();
+    }
 
-                        // Scrolling directional flow dashes
-                        ctx.fillStyle = "rgba(224, 251, 252, 0.55)";
-                        const dirShift = ch.dir > 0 ? flowOffset : 28 - flowOffset;
-                        for (let sx = ch.x + dirShift; sx < ch.x + ch.width - 12; sx += 28) {
-                            ctx.fillRect(sx, ch.y + ch.height * 0.45, 10, 2);
-                        }
-                    }
-                }
+    // =========================================================================
+    // 8. MAIN GAME LOOP
+    // =========================================================================
+    function gameLoop(timestamp) {
+        if (!perf.lastTimestamp) {
+            perf.lastTimestamp = timestamp;
+        }
 
-                function renderEntities() {
-                    for (let i = 0; i < gameState.entities.length; i++) {
-                        const entity = gameState.entities[i];
-                        if (entity && typeof entity.render === "function") {
-                            entity.render(ctx, gameState);
-                        }
-                    }
-                }
+        const rawDt = (timestamp - perf.lastTimestamp) / 1000;
+        perf.lastTimestamp = timestamp;
+        const dt = Math.min(Math.max(rawDt, 0), CONFIG.MAX_DT);
 
-                function renderHUD() {
-                    if (!gameState.hud.showDebug) return;
+        perf.fpsTimer += Math.min(Math.max(rawDt, 0), 0.25);
+        perf.fpsFrames += 1;
+        if (perf.fpsTimer >= 0.5) {
+            gameState.fps = Math.round(perf.fpsFrames / perf.fpsTimer);
+            perf.fpsTimer = 0;
+            perf.fpsFrames = 0;
+        }
 
-                    ctx.fillStyle = "rgba(20, 13, 10, 0.82)";
-                    ctx.fillRect(14, 10, 444, 28);
-                    ctx.strokeStyle = "#8f6239";
-                    ctx.lineWidth = 1;
-                    ctx.strokeRect(14, 10, 444, 28);
+        update(dt);
+        render();
 
-                    ctx.textAlign = "left";
-                    ctx.textBaseline = "middle";
-                    ctx.fillStyle = CONFIG.TEXT_COLOR;
-                    ctx.font = "12px ui-monospace, SFMono-Regular, Consolas, monospace";
-                    ctx.fillText(
-                            `${gameState.hud.chamberName} | ${gameState.hud.status} | FPS: ${gameState.fps} | SCALE: ${viewport.scale.toFixed(2)}x | [P] PAUSE`,
-                        24,
-                        24
-                    );
-                }
+        if (gameState.running) {
+            window.requestAnimationFrame(gameLoop);
+        }
+    }
 
-                function render() {
-                    renderBackground();
-                    renderKilnGlowAndEmbers();
-                    renderWaterSystem();
-                    renderEntities();
-                    renderHUD();
-                }
+    // =========================================================================
+    // 9. BOOTSTRAP
+    // =========================================================================
+    function init() {
+        resizeCanvas();
+        bindEvents();
+        buildStaticChamber();
+        perf.lastTimestamp = performance.now();
+        window.requestAnimationFrame(gameLoop);
+    }
 
-                // =========================================================================
-                // 8. MAIN GAME LOOP
-                // =========================================================================
-                function gameLoop(timestamp) {
-                    if (!perf.lastTimestamp) {
-                        perf.lastTimestamp = timestamp;
-                    }
+    window.GameEngine = {
+        CONFIG,
+        canvas,
+        ctx,
+        viewport,
+        gameState,
+        input,
+        screenToLogical,
+        rectsOverlap
+    };
 
-                    const rawDt = (timestamp - perf.lastTimestamp) / 1000;
-                    perf.lastTimestamp = timestamp;
-                    const dt = Math.min(Math.max(rawDt, 0), CONFIG.MAX_DT);
-
-                    perf.fpsTimer += Math.min(Math.max(rawDt, 0), 0.25);
-                    perf.fpsFrames += 1;
-                    if (perf.fpsTimer >= 0.5) {
-                        gameState.fps = Math.round(perf.fpsFrames / perf.fpsTimer);
-                        perf.fpsTimer = 0;
-                        perf.fpsFrames = 0;
-                    }
-
-                    update(dt);
-                    render();
-
-                    if (gameState.running) {
-                        window.requestAnimationFrame(gameLoop);
-                    }
-                }
-
-                // =========================================================================
-                // 9. BOOTSTRAP
-                // =========================================================================
-                function init() {
-                    resizeCanvas();
-                    bindEvents();
-                    buildStaticChamber();
-                    perf.lastTimestamp = performance.now();
-                    window.requestAnimationFrame(gameLoop);
-                }
-
-                window.GameEngine = {
-                    CONFIG,
-                    canvas,
-                    ctx,
-                    viewport,
-                    gameState,
-                    input,
-                    screenToLogical,
-                    rectsOverlap
-                };
-
-                init();
-            }) ();
+    init();
+})();
